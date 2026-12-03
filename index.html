@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ERUPTION – Das Vulkan-Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--lava:#ff5a1f;--glut:#ffb020;--asche:#a89c9c;--karte:#231619ee;--rand:#5a2e24;--text:#fff4ea}
+body{font-family:system-ui,-apple-system,sans-serif;color:var(--text);min-height:100vh;min-height:100dvh;background:linear-gradient(#12060a,#2a0d0c 55%,#5c1a0a) fixed;-webkit-tap-highlight-color:transparent}
+#berg{position:fixed;left:0;bottom:0;width:100%;height:38vh;z-index:0;pointer-events:none;opacity:.55}
+#app{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px}
+h1{font-size:clamp(44px,12vw,84px);font-weight:900;text-align:center;letter-spacing:2px;background:linear-gradient(#ffe08a,#ff5a1f 70%,#c81e00);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:26px;margin-bottom:12px}
+.sub{text-align:center;color:var(--glut);margin-bottom:22px;font-size:18px}
+.card{background:var(--karte);border:1px solid var(--rand);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px #0007}
+button{font:inherit;font-size:19px;font-weight:700;color:#fff;background:linear-gradient(#ff6a2a,#d4300a);border:0;border-radius:14px;padding:15px 20px;width:100%;margin-top:10px;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.4;cursor:default}
+button.leise{background:#3b252a}
+button.klein{width:auto;font-size:15px;padding:8px 12px;margin:0}
+input{font:inherit;font-size:20px;width:100%;padding:14px;border-radius:12px;border:2px solid var(--rand);background:#140a0c;color:#fff;margin-top:10px}
+input:focus{outline:none;border-color:var(--glut)}
+label{font-weight:700;display:block;margin-top:12px}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.reihe button{flex:1;min-width:52px;width:auto;margin:0;background:#3b252a}
+.reihe button.an{background:linear-gradient(#ffc23d,#ef7d00);color:#240b00}
+.opt{background:#3b252a;text-align:left}
+.opt.gewaehlt{background:#8a4a10;outline:3px solid var(--glut);opacity:1}
+.code{font-size:54px;font-weight:900;letter-spacing:10px;text-align:center;color:var(--glut)}
+.zeile{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #ffffff14}
+.zeile:last-child{border:0}
+.klar{color:var(--asche);font-size:15px}
+.mitte{text-align:center}
+.frage{font-size:clamp(23px,5vw,31px);font-weight:800;line-height:1.3;margin:8px 0}
+.tag{display:inline-block;padding:4px 10px;border-radius:99px;background:#4a1d12;font-size:14px;font-weight:700;margin-right:6px}
+.tag.k{background:linear-gradient(90deg,#7b2cbf,#d4300a)}
+.zeit{height:12px;border-radius:9px;background:#0006;overflow:hidden;margin:10px 0}
+.zeit i{display:block;height:100%;background:linear-gradient(90deg,var(--glut),var(--lava));width:100%}
+.ok{color:#7dff9b}.nein{color:#ff8080}
+.stufe{margin-top:12px;padding:10px 12px;border-radius:12px;border-left:6px solid;background:#0004}
+.s100{border-color:#fff27a;background:#6b3a0055}.s85{border-color:#ff4b1f}.s60{border-color:#ff8c1a}.s30{border-color:#b9694a}.s10{border-color:#8d8585}
+.chip{display:inline-block;margin:4px 5px 0 0;padding:3px 9px;border-radius:8px;background:#ffffff14;font-size:15px}
+.chip.wer{background:var(--glut);color:#240b00;font-weight:800}
+#ausbruch{position:fixed;inset:0;z-index:20;background:radial-gradient(circle at 50% 80%,#a32a00,#120305 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;animation:beben .12s linear 14}
+#ausbruch canvas{position:absolute;inset:0;width:100%;height:100%}
+#ausbruch .t{position:relative;font-size:clamp(40px,11vw,96px);font-weight:900;color:#fff27a;text-shadow:0 0 18px #ff5a1f,0 0 50px #ff2a00;animation:plopp .7s cubic-bezier(.2,2,.4,1) both}
+#ausbruch p{position:relative;font-size:21px;padding:0 20px;font-weight:700}
+@keyframes beben{25%{transform:translate(6px,-4px)}50%{transform:translate(-5px,5px)}75%{transform:translate(4px,3px)}}
+@keyframes plopp{from{transform:scale(0) rotate(-8deg)}to{transform:scale(1)}}
+#meldung{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000e;border:1px solid var(--glut);padding:12px 18px;border-radius:12px;z-index:30;display:none;max-width:92%;text-align:center}
+</style>
+</head>
+<body>
+<svg id="berg" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 300 L250 90 Q280 70 310 88 L340 80 Q370 100 400 85 L700 300Z" fill="#160709"/>
+<path d="M262 86 Q290 74 310 90 L340 82 Q370 100 392 86 L370 112 L358 190 L344 118 L320 108 L305 160 L292 106Z" fill="#ff5a1f"/>
+<path d="M480 300 L640 170 L670 178 L800 280 L800 300Z" fill="#0f0506"/>
+</svg>
+<main id="app"></main>
+<div id="meldung" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// Neue Fragen einfach unten ergänzen.
+// wahl: [Kategorie, Frage, "RICHTIG|falsch|falsch|falsch"]
+// text: [Kategorie, Frage, "Antwort/Schreibweise2/…"]
+// krillion: [Kategorie, Frage, "100;85;60;30;10"]  (Antworten mit Komma, Varianten mit /)
+const FRAGEN = (() => {
+const S='Sport',G='Geografie',H='Geschichte',N='Natur & Wissen',K='Film, Musik & Kunst',E='Essen & Trinken';
+return {
+wahl: [
+[S,'Wie lang ist ein Marathon?','42,195 km|40,000 km|41,195 km|43,125 km'],
+[S,'In welcher Stadt fanden 1896 die ersten Olympischen Spiele der Neuzeit statt?','Athen|Paris|London|Rom'],
+[S,'Wie viele Spieler einer Volleyballmannschaft stehen in der Halle auf dem Feld?','6|5|7|8'],
+[S,'Welches Land gewann 1930 die erste Fußball-Weltmeisterschaft?','Uruguay|Brasilien|Argentinien|Italien'],
+[S,'Wie hoch hängt der Korbring beim Basketball?','3,05 m|2,85 m|3,25 m|2,95 m'],
+[S,'Welches Trikot trägt der Gesamtführende der Tour de France?','Gelb|Grün|Rosa|Rot-gepunktet'],
+[S,'Welches Tennis-Grand-Slam-Turnier wird auf Sand gespielt?','French Open|Wimbledon|US Open|Australian Open'],
+[S,'Wie viele Punkte bringt ein Wurf ins Bullseye (Mitte) beim Dart?','50|25|60|100'],
+[S,'Aus welchem Land stammt die Kampfsportart Taekwondo?','Südkorea|Japan|China|Thailand'],
+[S,'Wie viele Spieler eines Rugby-Union-Teams stehen auf dem Feld?','15|13|11|18'],
+[G,'Was ist die Hauptstadt von Australien?','Canberra|Sydney|Melbourne|Perth'],
+[G,'Durch wie viele der folgenden Hauptstädte fließt die Donau: Wien, Bratislava, Budapest, Belgrad?','4|2|3|1'],
+[G,'Welcher ist der tiefste See der Erde?','Baikalsee|Tanganjikasee|Kaspisches Meer|Oberer See'],
+[G,'Auf welcher Insel liegt der Vulkan Ätna?','Sizilien|Sardinien|Korsika|Kreta'],
+[G,'Was ist die Hauptstadt von Kanada?','Ottawa|Toronto|Montreal|Vancouver'],
+[G,'Welches Land hat – mit Überseegebieten – die meisten Zeitzonen?','Frankreich|Russland|USA|China'],
+[G,'Welche Meerenge trennt Europa und Afrika im Westen?','Straße von Gibraltar|Bosporus|Straße von Messina|Straße von Hormus'],
+[G,'Welcher Berg ist der höchste Afrikas?','Kilimandscharo|Mount Kenya|Ruwenzori|Kamerunberg'],
+[G,'In welchem Land liegt die Felsenstadt Petra?','Jordanien|Ägypten|Israel|Libanon'],
+[G,'Welches ist das flächenmäßig größte deutsche Bundesland?','Bayern|Niedersachsen|Baden-Württemberg|Brandenburg'],
+[H,'In welchem Jahr fiel die Berliner Mauer?','1989|1990|1987|1991'],
+[H,'Welche Stadt wurde 79 n. Chr. durch den Ausbruch des Vesuvs verschüttet?','Pompeji|Syrakus|Ostia|Karthago'],
+[H,'Wer war der erste Bundeskanzler der Bundesrepublik Deutschland?','Konrad Adenauer|Ludwig Erhard|Theodor Heuss|Willy Brandt'],
+[H,'In welchem Jahr begann die Französische Revolution?','1789|1776|1799|1815'],
+[H,'Welches Schiff sank 1912 auf seiner Jungfernfahrt?','Titanic|Lusitania|Britannic|Bismarck'],
+[H,'Wer wurde 800 n. Chr. in Rom zum Kaiser gekrönt?','Karl der Große|Otto der Große|Barbarossa|Chlodwig'],
+[H,'Welches Volk erbaute Machu Picchu?','Inka|Maya|Azteken|Olmeken'],
+[H,'Wer schlug 1517 seine 95 Thesen an bzw. veröffentlichte sie?','Martin Luther|Johannes Calvin|Jan Hus|Huldrych Zwingli'],
+[H,'Wie lange dauerte der Dreißigjährige Krieg offiziell – von 1618 bis …?','1648|1638|1658|1668'],
+[H,'Welcher Mensch flog 1961 als erster ins Weltall?','Juri Gagarin|Neil Armstrong|Alan Shepard|German Titow'],
+[N,'Welches chemische Zeichen hat Gold?','Au|Ag|Go|Gd'],
+[N,'Welcher Planet ist der heißeste in unserem Sonnensystem?','Venus|Merkur|Mars|Jupiter'],
+[N,'Wie viele Herzen hat ein Oktopus?','3|1|2|8'],
+[N,'Welches Gas macht den größten Teil der Luft aus?','Stickstoff|Sauerstoff|Kohlendioxid|Argon'],
+[N,'Wie heißt geschmolzenes Gestein, solange es noch unter der Erdoberfläche ist?','Magma|Lava|Basalt|Tephra'],
+[N,'Welches ist das größte Organ des Menschen?','Haut|Leber|Lunge|Darm'],
+[N,'Welches Säugetier kann aktiv fliegen?','Fledermaus|Gleithörnchen|Flugfisch|Gleitbeutler'],
+[N,'Wie viele Knochen hat ein erwachsener Mensch ungefähr?','206|150|300|412'],
+[N,'Welche Einheit misst die elektrische Stromstärke?','Ampere|Volt|Watt|Ohm'],
+[N,'Welches Gestein ist sehr porös und kann auf Wasser schwimmen?','Bimsstein|Basalt|Granit|Obsidian'],
+[K,'Wer malte „Das Mädchen mit dem Perlenohrring“?','Jan Vermeer|Rembrandt|Peter Paul Rubens|Frans Hals'],
+[K,'Wie viele Saiten hat eine Violine?','4|5|6|3'],
+[K,'Welcher Komponist schrieb „Die Zauberflöte“?','Mozart|Beethoven|Haydn|Wagner'],
+[K,'Aus welchem Land stammt die Band ABBA?','Schweden|Norwegen|Dänemark|Niederlande'],
+[K,'Wer schrieb „Faust“?','Goethe|Schiller|Lessing|Heine'],
+[K,'Welcher Maler schnitt sich einen Teil seines Ohres ab?','Vincent van Gogh|Paul Gauguin|Claude Monet|Edvard Munch'],
+[K,'Wie viele Tasten hat ein modernes Standardklavier?','88|76|92|64'],
+[K,'Wer führte bei „Titanic“ (1997) Regie?','James Cameron|Steven Spielberg|Ridley Scott|Peter Jackson'],
+[K,'In welcher Stadt steht die Elbphilharmonie?','Hamburg|Dresden|Köln|Bremen'],
+[K,'Wer schrieb die Kriminalromane um Hercule Poirot?','Agatha Christie|Arthur Conan Doyle|Edgar Wallace|Dorothy L. Sayers'],
+[E,'Aus welcher Hülsenfrucht wird Tofu hergestellt?','Sojabohne|Kichererbse|Linse|Erbse'],
+[E,'Welches Gewürz wird aus den Blütennarben einer Krokusart gewonnen?','Safran|Kurkuma|Zimt|Paprika'],
+[E,'Aus welchem Land stammt der Käse Gouda?','Niederlande|Belgien|Schweiz|Dänemark'],
+[E,'Was ist die Hauptzutat von Guacamole?','Avocado|Erbsen|Gurke|Zucchini'],
+[E,'Welches Getreide ist die Grundlage für klassischen Sake?','Reis|Gerste|Hirse|Weizen'],
+[E,'Welche Nuss gehört klassisch ins Pesto alla genovese?','Pinienkern|Walnuss|Cashew|Pistazie'],
+[E,'Welches Vitamin bildet die Haut mithilfe von Sonnenlicht?','Vitamin D|Vitamin C|Vitamin A|Vitamin K'],
+[E,'Aus welchem Land stammt Kimchi?','Korea|Japan|China|Vietnam'],
+[E,'Welche Pflanze liefert den Rohstoff für Schokolade?','Kakaobaum|Kaffeestrauch|Johannisbrotbaum|Kokospalme'],
+[E,'Welches Land produziert den meisten Kaffee?','Brasilien|Vietnam|Kolumbien|Äthiopien']
+],
+text: [
+[S,'In welcher Sportart gibt es den Begriff „Birdie“ für ein Loch mit einem Schlag unter Par?','Golf'],
+[S,'Wie viele Spieler hat eine Handballmannschaft gleichzeitig auf dem Feld (inklusive Torwart)?','7/sieben'],
+[S,'Welcher Jamaikaner hält den Weltrekord im 100-Meter-Lauf der Männer (9,58 s)?','Usain Bolt/Bolt'],
+[S,'Gegen welches Land gewann Deutschland 2014 das WM-Finale?','Argentinien'],
+[S,'Welcher deutsche Formel-1-Fahrer wurde siebenmal Weltmeister?','Michael Schumacher/Schumacher'],
+[S,'Wie heißt die Sportart, bei der Steine über Eis geschoben und Besen benutzt werden?','Curling'],
+[S,'Wie viele Minuten dauert ein reguläres Fußballspiel ohne Nachspielzeit?','90/neunzig'],
+[S,'In welcher Stadt spielt der Fußballverein Juventus?','Turin/Torino'],
+[S,'Welche Schachfigur darf über andere Figuren springen?','Springer/Pferd/Rössel'],
+[S,'Welche deutsche Tennisspielerin gewann 1988 alle vier Grand Slams und Olympiagold?','Steffi Graf/Graf/Stefanie Graf'],
+[G,'Wie heißt die Hauptstadt von Norwegen?','Oslo'],
+[G,'Welcher Fluss fließt durch Paris?','Seine'],
+[G,'Wie heißt die größte Insel der Erde?','Grönland'],
+[G,'Wie heißt die Hauptstadt der Türkei?','Ankara'],
+[G,'Welche große Wüste liegt in Nordafrika?','Sahara'],
+[G,'Welcher Ozean ist der größte?','Pazifik/Pazifischer Ozean/Stiller Ozean'],
+[G,'In welchem Land liegt der Vulkan Fuji?','Japan'],
+[G,'Wie heißt der höchste Berg Deutschlands?','Zugspitze'],
+[G,'Wie heißt die Hauptstadt von Peru?','Lima'],
+[G,'Auf welcher Insel liegt der Vulkan Eyjafjallajökull?','Island'],
+[H,'Wie hieß der römische Feldherr, der 44 v. Chr. an den Iden des März ermordet wurde?','Julius Cäsar/Cäsar/Caesar/Julius Caesar/Gaius Julius Caesar'],
+[H,'Welcher Seefahrer erreichte 1492 Amerika?','Christoph Kolumbus/Kolumbus/Columbus/Christopher Columbus'],
+[H,'Wer erfand um 1450 in Europa den Buchdruck mit beweglichen Lettern?','Johannes Gutenberg/Gutenberg'],
+[H,'In welchem Jahr endete der Zweite Weltkrieg?','1945'],
+[H,'Wie nannte man die Herrscher im alten Ägypten?','Pharao/Pharaonen'],
+[H,'Welcher französische Kaiser verlor die Schlacht bei Waterloo?','Napoleon/Napoleon Bonaparte/Napoleon I'],
+[H,'In welchem Jahr wurde Deutschland wiedervereinigt?','1990'],
+[H,'Wie hieß der erste Mensch auf dem Mond (Nachname genügt)?','Armstrong/Neil Armstrong'],
+[H,'Welche indonesische Vulkaninsel explodierte 1883 verheerend?','Krakatau/Krakatoa'],
+[H,'Welche südafrikanische Persönlichkeit wurde 1994 Präsident nach 27 Jahren Haft?','Nelson Mandela/Mandela'],
+[N,'Welches Element hat das Zeichen Fe?','Eisen'],
+[N,'Wie heißt der größte Planet unseres Sonnensystems?','Jupiter'],
+[N,'Wie nennt man den Vorgang, mit dem Pflanzen aus Licht Energie gewinnen?','Photosynthese/Fotosynthese'],
+[N,'Welches ist das schnellste Landtier?','Gepard'],
+[N,'Wie heißt das größte lebende Tier der Erde?','Blauwal'],
+[N,'Bei wie viel Grad Celsius gefriert reines Wasser unter Normaldruck?','0/null'],
+[N,'Welcher Wissenschaftler formulierte die Relativitätstheorie?','Albert Einstein/Einstein'],
+[N,'Wie nennt man die trichterförmige Öffnung an der Spitze eines Vulkans?','Krater/Vulkankrater'],
+[N,'Welches schwarze, glasartige Vulkangestein nutzte man früher für Klingen?','Obsidian'],
+[N,'Welches Organ produziert Insulin?','Bauchspeicheldrüse/Pankreas'],
+[K,'Welcher Hobbit trägt in „Der Herr der Ringe“ den Ring zum Schicksalsberg?','Frodo/Frodo Beutlin'],
+[K,'Welcher Komponist schrieb die 9. Sinfonie mit der „Ode an die Freude“?','Beethoven/Ludwig van Beethoven'],
+[K,'Wie hieß der Sänger der Band Queen (Nachname genügt)?','Mercury/Freddie Mercury'],
+[K,'Wer schrieb „Romeo und Julia“?','Shakespeare/William Shakespeare'],
+[K,'In welchem Pariser Museum hängt die Mona Lisa?','Louvre'],
+[K,'Welcher spanische Künstler malte „Guernica“?','Picasso/Pablo Picasso'],
+[K,'Welche Brüder sammelten „Hänsel und Gretel“ und „Rapunzel“?','Grimm/Brüder Grimm/Gebrüder Grimm'],
+[K,'Welcher Künstler wurde als „King of Pop“ bezeichnet?','Michael Jackson/Jackson'],
+[K,'Wie nennt man den G-Schlüssel in der Musik noch?','Violinschlüssel/Violinschluessel'],
+[K,'Wer schrieb „Die Verwandlung“?','Kafka/Franz Kafka'],
+[E,'Welches italienische Dessert besteht aus Löffelbiskuits, Mascarpone und Kaffee?','Tiramisu'],
+[E,'Wie heißt die scharfe grüne Paste, die zu Sushi serviert wird?','Wasabi'],
+[E,'Wie heißt das japanische Gericht aus gesäuertem Reis mit z. B. rohem Fisch?','Sushi'],
+[E,'Welches Tier liefert die Milch für echten Mozzarella di bufala?','Büffel/Wasserbüffel/Büffelkuh'],
+[E,'Wie heißt die spanische Reispfanne aus Valencia?','Paella'],
+[E,'Wie heißt die japanische Würzpaste aus fermentierten Sojabohnen?','Miso/Misopaste'],
+[E,'Wie heißt die kalte spanische Gemüsesuppe auf Tomatenbasis?','Gazpacho'],
+[E,'Aus welchem Getreide wird Couscous klassischerweise gemacht?','Weizen/Hartweizen'],
+[E,'Aus welchem Land stammt der Feta-Käse?','Griechenland'],
+[E,'Wie heißt die Kichererbsenpaste mit Tahini?','Hummus/Humus/Hommos']
+],
+krillion: [
+[S,'Nenne ein Land, das schon Olympische Winterspiele ausgerichtet hat.','Jugoslawien/Bosnien/Bosnien und Herzegowina;Südkorea;China,Russland;Norwegen,Japan,Deutschland;USA,Schweiz,Österreich,Kanada,Italien,Frankreich'],
+[G,'Nenne einen US-Bundesstaat, der mit M beginnt.','Montana;Maryland,Minnesota;Maine,Massachusetts;Michigan,Mississippi,Missouri;'],
+[N,'Nenne ein Sternzeichen aus dem Tierkreis.','Wassermann;Steinbock,Waage;Schütze,Widder;Fische,Zwillinge,Krebs,Jungfrau;Löwe,Skorpion,Stier'],
+[K,'Wer hat bis 2021 in der offiziellen Kinoreihe James Bond gespielt? Nenne einen (Nachname genügt).','Lazenby/George Lazenby;Dalton/Timothy Dalton;Moore/Roger Moore;Brosnan/Pierce Brosnan;Connery/Sean Connery,Craig/Daniel Craig'],
+[K,'Nenne einen Film, bei dem Quentin Tarantino Regie führte.','Death Proof/Todsicher;Jackie Brown;The Hateful Eight/Hateful 8;Reservoir Dogs,Once Upon a Time in Hollywood;Pulp Fiction,Kill Bill,Django Unchained,Inglourious Basterds'],
+[E,'Nenne ein Getreide oder Pseudogetreide.','Teff,Fonio;Emmer,Einkorn,Kamut,Amaranth/Amarant;Triticale,Quinoa,Buchweizen;Hirse,Dinkel,Grünkern;Weizen,Reis,Mais,Roggen,Gerste,Hafer'],
+[S,'Nenne eine Disziplin des Zehnkampfs der Männer.','Stabhochsprung;400 Meter/400m,1500 Meter/1500m;Diskuswurf/Diskus,Speerwurf/Speer,110 Meter Hürden/Hürdenlauf/Hürdensprint/110m Hürden;Hochsprung,Kugelstoßen;100 Meter/100m/100 Meter Lauf/Sprint,Weitsprung'],
+[S,'Nenne ein Land, das schon einmal Fußball-Weltmeister der Männer war.','Uruguay;England;Spanien;Frankreich,Italien,Argentinien;Deutschland,Brasilien'],
+[S,'Nenne eine Sportart, bei der man einen Schläger benutzt.','Pelota,Racquetball,Padel/Padel Tennis,Lacrosse,Hurling;Polo,Pickleball,Crossminton/Speedminton;Cricket/Kricket,Squash,Baseball,Softball;Golf,Hockey/Feldhockey,Eishockey,Badminton/Federball;Tennis,Tischtennis/Pingpong'],
+[S,'Nenne eine olympische Wintersportart oder -disziplin.','Nordische Kombination,Skibergsteigen;Skeleton,Shorttrack;Rodeln,Curling,Freestyle Skiing/Skicross;Biathlon,Bob/Bobsport,Snowboard,Eisschnelllauf,Skilanglauf/Langlauf;Skispringen,Ski Alpin/Skifahren/Abfahrt/Slalom,Eishockey,Eiskunstlauf'],
+[S,'Nenne einen Schwimmstil oder eine Schwimmlage.','Seitenschwimmen,Hundepaddeln/Hundeschwimmen;Lagen/Lagenschwimmen,Altdeutschrücken/Rückengleichschlag;Schmetterling/Delfin/Delphin;Rücken/Rückenschwimmen;Brust/Brustschwimmen,Kraul/Freistil/Kraulen'],
+[S,'Nenne eine Stadt, in der Olympische Sommerspiele stattfanden.','St. Louis,Antwerpen;Amsterdam,Helsinki,Melbourne,Mexiko-Stadt/Mexico City;Stockholm,Montreal,Seoul,Atlanta,Sydney;Rom,Moskau,Los Angeles,München,Barcelona,Athen,Rio de Janeiro/Rio;London,Paris,Berlin,Tokio,Peking'],
+[S,'Nenne einen Bundesliga-Gründungsverein von 1963.','Preußen Münster,Meidericher SV/MSV Duisburg,1. FC Saarbrücken/Saarbrücken;Karlsruher SC/Karlsruhe,Eintracht Braunschweig/Braunschweig;1. FC Kaiserslautern/Kaiserslautern,1. FC Nürnberg/Nürnberg,Hertha BSC/Hertha;1860 München/TSV 1860 München,Eintracht Frankfurt/Frankfurt,VfB Stuttgart/Stuttgart;Borussia Dortmund/Dortmund/BVB,FC Schalke 04/Schalke,Hamburger SV/HSV/Hamburg,Werder Bremen/Bremen,1. FC Köln/Köln'],
+[S,'Nenne eine Ballsportart, die im Team gespielt wird.','Korfball,Tschoukball,Sepak Takraw,Netball,Faustball,Boßeln;Lacrosse,Wasserpolo/Wasserball,Flag Football,Völkerball;Rugby,Cricket/Kricket,Baseball,Softball,Polo,Floorball,Beachvolleyball;American Football/Football,Hockey;Fußball,Handball,Basketball,Volleyball'],
+[G,'Nenne ein Nachbarland von Deutschland.','Luxemburg;Tschechien,Belgien;Dänemark,Polen;Niederlande/Holland,Schweiz,Österreich;Frankreich'],
+[G,'Nenne ein deutsches Bundesland.','Bremen,Saarland;Sachsen-Anhalt,Mecklenburg-Vorpommern;Thüringen,Brandenburg,Rheinland-Pfalz,Schleswig-Holstein;Niedersachsen,Baden-Württemberg,Hessen,Sachsen,Hamburg;Bayern,Berlin,Nordrhein-Westfalen/NRW'],
+[G,'Nenne ein Land in Südamerika.','Suriname,Guyana;Paraguay,Bolivien;Uruguay,Ecuador,Venezuela;Peru,Kolumbien,Chile;Brasilien,Argentinien'],
+[G,'Nenne ein Land ohne Zugang zum Meer.','Eswatini/Swasiland,Lesotho,Burundi,Bhutan,Südsudan,Zentralafrikanische Republik,San Marino;Turkmenistan,Tadschikistan,Kirgisistan,Botswana,Malawi,Ruanda,Sambia,Simbabwe,Burkina Faso,Niger,Moldau/Moldawien,Nordmazedonien,Andorra,Vatikanstadt/Vatikan,Kosovo;Usbekistan,Laos,Armenien,Aserbaidschan,Uganda,Mali,Tschad,Paraguay,Liechtenstein,Belarus/Weißrussland,Äthiopien;Mongolei,Nepal,Bolivien,Afghanistan,Kasachstan,Serbien,Slowakei,Luxemburg;Schweiz,Österreich,Tschechien,Ungarn'],
+[G,'Nenne eine Hauptstadt eines EU-Landes.','Nikosia,Valletta,Ljubljana;Vilnius,Riga,Tallinn,Luxemburg;Sofia,Bratislava,Zagreb,Bukarest;Helsinki,Dublin,Budapest,Warschau,Lissabon,Stockholm,Kopenhagen;Berlin,Paris,Rom,Madrid,Wien,Amsterdam,Brüssel,Athen,Prag'],
+[G,'Nenne ein Land in Afrika.','Eswatini/Swasiland,Lesotho,Komoren,São Tomé und Príncipe,Dschibuti,Guinea-Bissau,Äquatorialguinea;Burundi,Eritrea,Benin,Togo,Malawi,Gabun,Gambia,Guinea,Sierra Leone,Liberia,Kap Verde,Zentralafrikanische Republik,Südsudan,Mauretanien,Burkina Faso,Seychellen;Botswana,Namibia,Sambia,Simbabwe,Angola,Mosambik,Uganda,Ruanda,Mali,Niger,Tschad,Kongo/Republik Kongo,Demokratische Republik Kongo/DR Kongo,Mauritius;Senegal,Elfenbeinküste,Ghana,Kamerun,Äthiopien,Somalia,Sudan,Libyen,Tansania,Madagaskar;Ägypten,Marokko,Südafrika,Kenia,Nigeria,Algerien,Tunesien'],
+[G,'Nenne einen Staat, durch den die Donau fließt oder an den sie grenzt.','Moldau/Moldawien;Ukraine,Bulgarien;Kroatien,Slowakei;Serbien,Rumänien;Deutschland,Österreich,Ungarn'],
+[G,'Nenne einen aktiven oder bekannten Vulkan.','Erebus,Ol Doinyo Lengai,Sakurajima,Piton de la Fournaise,Nyiragongo,Sinabung,Klyuchevskoy/Kljutschewskoi,Villarrica;Hekla,Katla,Cotopaxi,Merapi,Mayon,Taal,Soufrière Hills,Kilauea,Tambora,Pacaya,Fagradalsfjall;Popocatépetl,Stromboli,Teide,Pinatubo,Mauna Loa,Mount St. Helens,Eyjafjallajökull;Vulcano,Kilimandscharo,Krakatau/Krakatoa;Vesuv,Ätna,Fuji/Fujiyama'],
+[G,'Nenne ein Land, auf dessen Flagge nur Rot und Weiß vorkommen.','Tonga,Bahrain,Singapur,Grönland;Monaco,Peru,Georgien;Indonesien,Lettland;Polen,Dänemark;Österreich,Schweiz,Japan,Kanada,Türkei'],
+[H,'Nenne einen deutschen Bundeskanzler (seit 1949, Nachname).','Kiesinger;Erhard;Scholz,Schröder;Brandt,Schmidt,Merz;Merkel,Adenauer,Kohl'],
+[H,'Nenne eines der sieben Weltwunder der Antike.','Statue des Zeus/Zeusstatue/Zeus;Mausoleum von Halikarnassos/Mausoleum;Tempel der Artemis/Artemistempel;Leuchtturm von Alexandria/Pharos/Leuchtturm,Koloss von Rhodos/Koloss;Hängende Gärten der Semiramis/Hängende Gärten/Hängende Gärten von Babylon,Pyramiden von Gizeh/Pyramiden/Cheops-Pyramide'],
+[H,'Nenne einen US-Präsidenten (Nachname).','Fillmore,Pierce,Tyler,Polk,Hayes,Arthur,Harding,Taylor,Buchanan,Garfield;Van Buren,Harrison,Cleveland,McKinley,Coolidge,Taft,Monroe;Madison,Jackson,Grant,Hoover,Adams,Ford;Roosevelt,Eisenhower,Truman,Wilson,Carter,Jefferson,Johnson;Trump,Biden,Obama,Bush,Clinton,Washington,Lincoln,Kennedy,Reagan,Nixon'],
+[H,'Nenne einen römischen Kaiser.','Gordian,Maximinus Thrax,Gallienus,Honorius,Romulus Augustulus,Macrinus,Severus Alexander,Lucius Verus,Pertinax,Didius Julianus,Elagabal,Geta,Otho,Galba,Vitellius,Aurelian,Probus;Tiberius,Claudius,Domitian,Nerva,Septimius Severus,Valerian,Julian,Theodosius,Decius;Vespasian,Titus,Trajan,Antoninus Pius,Commodus,Caracalla,Diokletian;Hadrian,Marc Aurel,Caligula,Konstantin;Nero,Augustus'],
+[H,'Nenne ein Gründungsmitglied der Europäischen Gemeinschaft (1957).','Luxemburg;Niederlande/Holland,Belgien;Italien;Frankreich;Deutschland/BRD'],
+[H,'Nenne eine Epoche oder Zeitalter der Menschheitsgeschichte.','Kupferzeit/Chalkolithikum,Biedermeier,Vormärz;Hellenismus,Völkerwanderung,Gründerzeit,Vormoderne;Frühe Neuzeit,Moderne,Aufklärung,Barock,Industriezeitalter/Industrialisierung;Antike,Renaissance,Neuzeit,Eisenzeit;Mittelalter,Steinzeit,Bronzezeit'],
+[H,'Nenne eine Ehefrau von Heinrich VIII. (Vorname oder voller Name).','Catherine Parr/Katharina Parr;Anna von Kleve/Anne of Cleves;Catherine Howard/Katharina Howard;Jane Seymour/Jane;Anne Boleyn/Anna Boleyn,Katharina von Aragon/Catherine of Aragon'],
+[H,'Nenne einen Entdecker oder berühmten Seefahrer.','Abel Tasman/Tasman,Willem Barents/Barents,Zheng He,Bartolomeu Diaz/Dias/Diaz,John Cabot/Cabot;Francis Drake/Drake,Hernán Cortés/Cortes,Pizarro,Henry Hudson/Hudson,Leif Eriksson/Leif Erikson,Vitus Bering/Bering;Amundsen,Livingstone,Humboldt,Amerigo Vespucci/Vespucci;Vasco da Gama,James Cook/Cook,Marco Polo;Kolumbus/Columbus/Christoph Kolumbus,Magellan'],
+[H,'Nenne ein Land, das 1991 oder früher Teil der Sowjetunion war.','Turkmenistan,Tadschikistan,Kirgisistan;Moldau/Moldawien,Armenien,Aserbaidschan;Usbekistan,Kasachstan,Georgien;Lettland,Estland,Litauen,Belarus/Weißrussland;Russland,Ukraine'],
+[H,'Nenne eine Gottheit der griechischen Mythologie.','Hestia,Hekate,Nike,Nemesis,Iris,Tyche,Morpheus,Helios,Selene,Eos;Demeter,Hephaistos,Persephone,Pan,Kronos,Gaia,Uranos;Dionysos,Hermes,Artemis,Eros;Hera,Ares,Apollon/Apollo,Aphrodite;Zeus,Poseidon,Hades,Athene/Athena'],
+[N,'Nenne ein Säugetier, das im Wasser lebt.','Dugong,Seekuh,Weißwal/Beluga,Flussdelfin,Seeotter;Narwal,Walross,Manati,Schnabeltier,Schweinswal;Pottwal,Buckelwal,Seelöwe,Nilpferd/Flusspferd,Otter/Fischotter,Biber;Orca/Schwertwal/Killerwal,Seehund,Robbe;Wal,Delfin/Delphin,Blauwal'],
+[N,'Nenne ein chemisches Edelgas.','Oganesson;Radon;Xenon,Krypton;Argon,Neon;Helium'],
+[N,'Nenne einen Knochen des menschlichen Körpers.','Hammer,Amboss,Steigbügel,Zungenbein,Siebbein,Keilbein,Kahnbein,Pflugscharbein;Speiche,Elle,Wadenbein,Kreuzbein,Steißbein,Jochbein,Fersenbein,Sitzbein,Schambein,Darmbein;Schienbein,Brustbein,Kniescheibe,Oberarmknochen/Oberarm;Schlüsselbein,Schulterblatt,Becken,Unterkiefer/Kiefer;Oberschenkelknochen/Oberschenkel,Rippe,Wirbel/Wirbelsäule,Schädel'],
+[N,'Nenne einen Vogel, der nicht fliegen kann.','Kakapo,Takahe,Galapagos-Kormoran/Stummelkormoran,Weka,Inselralle;Nandu,Kasuar,Dodo,Moa;Kiwi,Emu;Strauß;Pinguin'],
+[N,'Nenne ein Vulkangestein oder ein Produkt eines Vulkanausbruchs.','Rhyolith,Trachyt,Andesit,Phonolith,Dazit,Ignimbrit,Lapilli;Tephra,Schlacke,Tuff,Schwefel;Obsidian,Pyroklastischer Strom;Basalt,Bimsstein/Bims;Lava,Asche/Vulkanasche'],
+[N,'Nenne einen Baum, der in Mitteleuropa Nadeln trägt.','Eibe,Zirbe/Zirbelkiefer/Arve;Wacholder,Douglasie;Lärche;Kiefer/Föhre;Tanne,Fichte'],
+[N,'Nenne eine Katzenart (Wild- oder Hauskatze).','Manul,Serval,Karakal,Ozelot,Margay,Sandkatze,Schwarzfußkatze,Fischkatze,Rostkatze,Jaguarundi;Nebelparder,Schneeleopard;Puma/Berglöwe,Luchs,Wildkatze,Jaguar;Gepard,Leopard,Panther;Löwe,Tiger,Hauskatze/Katze'],
+[N,'Nenne eine SI-Basiseinheit.','Candela;Mol;Kelvin;Ampere,Sekunde;Meter,Kilogramm'],
+[N,'Nenne einen Mond in unserem Sonnensystem (mit Namen).','Phobos,Deimos,Mimas,Miranda,Oberon,Ariel,Umbriel,Hyperion,Nereid,Amalthea;Triton,Charon,Enceladus,Iapetus,Rhea,Dione,Tethys,Titania;Kallisto,Ganymed;Io,Europa,Titan;Mond/Erdmond/Luna'],
+[K,'Nenne ein Mitglied der Beatles (Vor- oder Nachname).','Pete Best,Stuart Sutcliffe;Harrison/George Harrison/George;Ringo Starr/Ringo/Starr;McCartney/Paul McCartney/Paul;Lennon/John Lennon/John'],
+[K,'Nenne ein Streichinstrument.','Viola da gamba/Gambe,Nyckelharpa,Erhu,Drehleier;Fiedel,Viola d’amore;Bratsche/Viola;Kontrabass,Cello/Violoncello;Geige/Violine'],
+[K,'Nenne ein Drama oder Stück von William Shakespeare.','Timon von Athen,Cymbeline,Perikles,Titus Andronicus,Troilus und Cressida,Coriolanus;Maß für Maß,Die Komödie der Irrungen,Verlorene Liebesmüh,Richard II,Heinrich V;Viel Lärm um nichts,Wie es euch gefällt,Was ihr wollt,Julius Cäsar,Antonius und Cleopatra,Richard III,Das Wintermärchen;Othello,König Lear,Der Kaufmann von Venedig,Der Sturm,Der Widerspenstigen Zähmung;Romeo und Julia,Hamlet,Macbeth,Ein Sommernachtstraum'],
+[K,'Nenne ein Blasinstrument.','Sackbut,Ophikleide,Krummhorn,Zink,Euphonium,Piccoloflöte;Fagott,Oboe,Waldhorn/Horn,Englischhorn,Didgeridoo,Alphorn,Flügelhorn;Tuba,Dudelsack,Mundharmonika,Panflöte;Klarinette,Posaune;Flöte/Querflöte/Blockflöte,Trompete,Saxophon/Saxofon'],
+[K,'Nenne eine Oper von Mozart.','Zaide,Lucio Silla,Mitridate,Il re pastore,Apollo und Hyacinth,Der Schauspieldirektor;La finta semplice,La finta giardiniera,Bastien und Bastienne,La clemenza di Tito/Titus;Idomeneo;Così fan tutte,Die Entführung aus dem Serail;Die Zauberflöte/Zauberflöte,Don Giovanni,Die Hochzeit des Figaro/Figaros Hochzeit/Figaro'],
+[K,'Nenne einen Band-Titel der Harry-Potter-Hauptreihe (das, was nach „Harry Potter und …“ kommt).','Der Halbblutprinz/Halbblutprinz;Der Orden des Phönix/Orden des Phönix;Der Feuerkelch/Feuerkelch;Die Heiligtümer des Todes/Heiligtümer des Todes,Der Gefangene von Askaban/Gefangene von Askaban;Der Stein der Weisen/Stein der Weisen,Die Kammer des Schreckens/Kammer des Schreckens'],
+[K,'Nenne einen berühmten Maler des Impressionismus.','Caillebotte,Berthe Morisot/Morisot,Alfred Sisley/Sisley,Mary Cassatt/Cassatt,Bazille;Pissarro,Max Slevogt/Slevogt,Lovis Corinth/Corinth;Max Liebermann/Liebermann,Manet;Renoir,Degas;Monet/Claude Monet'],
+[E,'Nenne eine Zitrusfrucht.','Yuzu,Calamondin,Buddhas Hand,Bergamotte,Ugli;Kumquat,Pomelo,Zedrat;Clementine,Blutorange,Satsuma;Grapefruit,Mandarine,Limette;Orange/Apfelsine,Zitrone'],
+[E,'Nenne eine italienische Nudelsorte.','Trofie,Paccheri,Strozzapreti,Bigoli,Cavatelli,Casarecce,Malloreddus,Pizzoccheri;Orecchiette,Bucatini,Conchiglie,Orzo/Risoni,Pappardelle,Gemelli,Ditalini;Rigatoni,Linguine,Ravioli,Cannelloni,Farfalle,Tortellini,Gnocchi;Penne,Fusilli,Tagliatelle,Lasagne,Maccheroni/Makkaroni;Spaghetti'],
+[E,'Nenne eine Käsesorte.','Reblochon,Époisses,Taleggio,Morbier,Cabrales,Livarot,Beaufort,Stilton,Caciocavallo;Manchego,Pecorino,Roquefort,Raclette,Appenzeller,Limburger,Harzer,Provolone,Comté;Ricotta,Gorgonzola,Cheddar,Gruyère/Greyerzer,Tilsiter,Halloumi,Brie;Camembert,Parmesan,Emmentaler,Feta,Edamer,Mascarpone;Gouda,Mozzarella'],
+[E,'Nenne ein Küchengewürz (kein frisches Kraut).','Sumach,Bockshornklee,Asafoetida,Galgant,Mahlab,Annatto,Langer Pfeffer;Piment,Sternanis,Kardamom,Wacholderbeere/Wacholder,Fenchelsamen,Macis;Safran,Koriander,Kreuzkümmel/Cumin,Nelke/Nelken,Kümmel,Anis;Muskat/Muskatnuss,Zimt,Kurkuma,Vanille,Ingwer;Pfeffer,Paprika,Salz,Curry,Chili'],
+[E,'Nenne eine Apfelsorte.','Gravensteiner,Berlepsch,Goldparmäne,James Grieve,Ontario,Alkmene;Topaz,Rubinette,Cox Orange/Cox,Idared,Pinova,Kanzi,Santana;Boskoop,Jonagold,Fuji,Braeburn,Elstar;Pink Lady,Golden Delicious,Gala;Granny Smith'],
+[E,'Nenne eine Nuss oder einen Kern, den man knabbert.','Bucheckern,Pekannuss/Pecan,Tigernuss;Paranuss,Macadamia,Kastanie/Marone;Pinienkern,Kürbiskern,Sonnenblumenkern;Pistazie,Cashew/Cashewkern,Kokosnuss;Walnuss,Haselnuss,Erdnuss,Mandel'],
+[E,'Nenne eine Kartoffel- oder Teigspezialität aus Deutschland oder Österreich.','Schupfnudeln,Buchteln,Dibbelabbes,Hoorische,Pickert,Schlutzkrapfen;Germknödel,Dampfnudel,Maultaschen,Reiberdatschi,Baumkuchen;Strudel/Apfelstrudel,Spätzle,Knödel/Klöße,Kaiserschmarrn;Brezel,Kartoffelpuffer/Reibekuchen,Kartoffelsalat;Pommes,Bratkartoffeln,Kartoffelpüree/Kartoffelbrei']
+]
+};
+})();
+
+</script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PRAEFIX = 'eruption-vulkanquiz-';
+const STUFEN = {100:'🌋 SUPERVULKAN', 85:'🔥 Lava', 60:'🟠 Glut', 30:'💨 Rauch', 10:'🪨 Asche'};
+const ZEIT = {wahl: 20, text: 30, krillion: 35};
+const FARBEN = ['🔴','🟠','🟡','🟢','🔵','🟣','🟤','⚫','⚪','🩷'];
+
+const speicher = {
+  lesen(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let meineId = null;
+try { meineId = sessionStorage.getItem('vq-id'); } catch {}
+if (!meineId) { meineId = Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('vq-id', meineId); } catch {} }
+
+function meldung(t) {
+  const m = $('#meldung'); m.textContent = t; m.style.display = 'block';
+  clearTimeout(m._t); m._t = setTimeout(() => m.style.display = 'none', 3500);
+}
+
+/* ---------- Antworten vergleichen ---------- */
+function norm(s) {
+  return String(s).toLowerCase()
+    .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .trim().replace(/^(der|die|das|the|ein|eine) /,'')
+    .replace(/[^a-z0-9]/g,'');
+}
+function abstand(a, b) { // inkl. Buchstabendreher
+  const d = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+  }
+  return d[a.length][b.length];
+}
+// liste: [{namen:[...], ...}] -> passender Eintrag oder null
+function finde(eingabe, liste) {
+  const e = norm(eingabe); if (!e) return null;
+  for (const x of liste) if (x.namen.some(n => norm(n) === e)) return x;
+  if (/\d/.test(e)) return null;
+  let best = null, bd = 9, doppelt = false;
+  for (const x of liste) for (const n of x.namen) {
+    const z = norm(n); if (z.length < 5 || /\d/.test(z)) continue;
+    const d = abstand(e, z), erlaubt = z.length >= 10 ? 2 : 1;
+    if (d > erlaubt) continue;
+    if (d < bd) { bd = d; best = x; doppelt = false; } else if (d === bd && x !== best) doppelt = true;
+  }
+  return doppelt ? null : best;
+}
+const eintraege = f => f.stufen.flatMap(([p, namen]) => namen.map(n => ({p, namen: n.split('/')})));
+
+/* ---------- Fragenauswahl: jeden Tag / jedes Spiel neue Fragen ---------- */
+function zufall(saat) {
+  let h = 2166136261;
+  for (const c of saat) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+function mische(a, r = Math.random) {
+  a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
+const POOL = {
+  wahl: FRAGEN.wahl.map(([kat, text, opt]) => ({typ:'wahl', kat, text, opt: opt.split('|')})),
+  text: FRAGEN.text.map(([kat, text, antw]) => ({typ:'text', kat, text, antw: antw.split('/')})),
+  krillion: FRAGEN.krillion.map(([kat, text, s]) => ({typ:'krillion', kat, text, stufen: s.split(';').map((t, i) => [[100,85,60,30,10][i], t.split(',').filter(Boolean)])}))
+};
+function ziehe(typ, n) {
+  let gesehen = new Set(speicher.lesen('vq-gesehen-' + typ, []));
+  let frei = POOL[typ].filter(f => !gesehen.has(f.text));
+  if (frei.length < n) { gesehen = new Set(); frei = POOL[typ]; meldung('Alle Fragen einmal gespielt – der Vorrat beginnt von vorn.'); }
+  const r = zufall(new Date().toDateString() + gesehen.size + typ);
+  const nachKat = {};
+  for (const f of mische(frei, r)) (nachKat[f.kat] ||= []).push(f);
+  const gruppen = mische(Object.values(nachKat), r), aus = [];
+  while (aus.length < n) for (const g of gruppen) if (g.length && aus.length < n) aus.push(g.pop());
+  aus.forEach(f => gesehen.add(f.text));
+  speicher.schreiben('vq-gesehen-' + typ, [...gesehen]);
+  return aus;
+}
+function baueRunde(laenge) {
+  const bloecke = laenge / 3; // je Block: 2x Allgemeinwissen, 1x Krillion
+  const w = ziehe('wahl', bloecke), t = ziehe('text', bloecke), k = ziehe('krillion', bloecke);
+  const runde = [];
+  for (let i = 0; i < bloecke; i++) runde.push(w[i], t[i], k[i]);
+  return runde.map(f => f.typ === 'wahl' ? {...f, richtig: f.opt[0], opt: mische(f.opt)} : f);
+}
+const neueSpiele = () => Math.floor(Math.min(...['wahl','text','krillion'].map(t => {
+  const g = new Set(speicher.lesen('vq-gesehen-' + t, []));
+  return POOL[t].filter(f => !g.has(f.text)).length;
+})) / 4);
+
+/* ---------- Spielleitung (nur beim Gastgeber) ---------- */
+let G = null;          // Spielzustand
+let peer = null, verbindungen = {}, hostLeitung = null, sicht = null;
+const neuerSpieler = (id, name) => ({id, name, punkte:0, serie:0, besteSerie:0, vulkane:0, da:true});
+
+function neuesSpiel(modus, max, laenge) {
+  G = {modus, max, laenge, phase:'lobby', spieler:[], fragen:[], nr:0, antworten:{}, ergebnis:null, zug:0, bereit:false, ende:0, uhr:null};
+}
+function starte() {
+  clearTimeout(G.uhr);
+  G.fragen = baueRunde(G.laenge);
+  G.spieler.forEach(p => Object.assign(p, {punkte:0, serie:0, besteSerie:0, vulkane:0}));
+  G.nr = 0; frageStarten();
+}
+function frageStarten() {
+  clearTimeout(G.uhr);
+  Object.assign(G, {phase:'frage', antworten:{}, ergebnis:null, zug:0, bereit:false});
+  if (G.modus === 'netz') uhrStarten(); else G.phase = 'uebergabe';
+  verteile();
+}
+function uhrStarten() {
+  const dauer = ZEIT[G.fragen[G.nr].typ] * 1000;
+  G.ende = Date.now() + dauer;
+  clearTimeout(G.uhr);
+  G.uhr = setTimeout(() => G.modus === 'netz' ? aufloesen() : zugWeiter(), dauer);
+}
+function nimmAntwort(pid, wert) {
+  const f = G.fragen[G.nr];
+  if (G.phase !== 'frage' || G.antworten[pid] !== undefined) return;
+  if (G.modus === 'lokal' && G.spieler[G.zug].id !== pid) return;
+  G.antworten[pid] = String(wert).slice(0, 60);
+  if (G.modus === 'lokal') return zugWeiter();
+  if (G.spieler.every(p => !p.da || G.antworten[p.id] !== undefined)) aufloesen(); else verteile();
+}
+// Krillion: unbekannte Antwort ablehnen, damit man es nochmal versuchen kann
+function pruefe(wert) {
+  const f = G.fragen[G.nr];
+  return f.typ !== 'krillion' || !!finde(wert, eintraege(f));
+}
+function zugWeiter() {
+  clearTimeout(G.uhr);
+  const id = G.spieler[G.zug].id;
+  if (G.antworten[id] === undefined) G.antworten[id] = '';
+  G.zug++;
+  if (G.zug >= G.spieler.length) return aufloesen();
+  G.phase = 'uebergabe'; verteile();
+}
+const punkteSerie = serie => Math.round(50 * [1, 1, 1.25, 1.5, 2][Math.min(serie, 4)]);
+
+function aufloesen() {
+  if (G.phase === 'aufloesung') return;
+  clearTimeout(G.uhr);
+  const f = G.fragen[G.nr], liste = f.typ === 'krillion' ? eintraege(f) : null;
+  G.ergebnis = {};
+  for (const p of G.spieler) {
+    const a = G.antworten[p.id] ?? '';
+    const e = {antwort:a, ok:false, punkte:0, treffer:null, serieVorher:p.serie};
+    if (f.typ === 'krillion') {
+      const t = a && finde(a, liste);
+      if (t) { e.ok = true; e.punkte = t.p; e.treffer = t.namen[0]; if (t.p === 100) p.vulkane++; }
+    } else {
+      e.ok = f.typ === 'wahl' ? a === f.richtig : !!finde(a, [{namen: f.antw}]);
+      p.serie = e.ok ? p.serie + 1 : 0;
+      p.besteSerie = Math.max(p.besteSerie, p.serie);
+      if (e.ok) e.punkte = punkteSerie(p.serie);
+    }
+    p.punkte += e.punkte;
+    G.ergebnis[p.id] = e;
+  }
+  G.phase = 'aufloesung'; verteile();
+}
+// Gastgeber darf eine abgelehnte, getippte Antwort doch gelten lassen
+function gelten(pid) {
+  const f = G.fragen[G.nr], p = G.spieler.find(x => x.id === pid), e = G.ergebnis?.[pid];
+  if (!p || !e || e.ok || !e.antwort || f.typ === 'wahl') return;
+  e.ok = true;
+  if (f.typ === 'krillion') e.punkte = 30;
+  else { p.serie = e.serieVorher + 1; p.besteSerie = Math.max(p.besteSerie, p.serie); e.punkte = punkteSerie(p.serie); }
+  p.punkte += e.punkte; verteile();
+}
+function weiter() {
+  if (G.phase !== 'aufloesung') return;
+  if (G.nr + 1 >= G.fragen.length) { G.phase = 'ende'; verteile(); }
+  else { G.nr++; frageStarten(); }
+}
+
+/* Was ein Gerät sehen darf (Lösungen erst bei der Auflösung) */
+function sichtFuer(pid) {
+  const f = G.fragen[G.nr];
+  const ich = G.modus === 'lokal' ? G.spieler[G.zug]?.id : pid;
+  const s = {phase:G.phase, modus:G.modus, max:G.max, code:G.code, ich, nr:G.nr, gesamt:G.fragen.length, spielId: G.spielId,
+    spieler: G.spieler.map(p => ({...p, fertig: G.antworten[p.id] !== undefined}))};
+  if (f && (G.phase === 'frage' || G.phase === 'aufloesung')) {
+    s.frage = {typ:f.typ, kat:f.kat, text:f.text, opt:f.opt};
+    s.meine = G.antworten[ich];
+    s.rest = Math.max(0, G.ende - Date.now());
+  }
+  if (G.phase === 'aufloesung') {
+    s.ergebnis = G.ergebnis;
+    s.loesung = f.typ === 'wahl' ? f.richtig : f.typ === 'text' ? f.antw[0] : f.stufen.map(([p, n]) => [p, n.map(x => x.split('/')[0])]);
+  }
+  return s;
+}
+function verteile() {
+  for (const [pid, c] of Object.entries(verbindungen)) if (c.open) c.send({art:'sicht', sicht:sichtFuer(pid)});
+  zeige(sichtFuer(meineId));
+}
+
+/* ---------- Netzwerk (PeerJS) ---------- */
+function netzDa() {
+  if (window.Peer) return true;
+  meldung('Der Verbindungsdienst konnte nicht geladen werden. Bitte Internet prüfen und Seite neu laden.');
+  return false;
+}
+function neuerCode() {
+  const z = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return [...Array(5)].map(() => z[Math.floor(Math.random() * z.length)]).join('');
+}
+function erstelleRaum(name, max, laenge) {
+  if (!netzDa()) return;
+  neuesSpiel('netz', max, laenge);
+  G.code = neuerCode();
+  G.spieler.push(neuerSpieler(meineId, name));
+  laden('Der Krater wird vorbereitet …');
+  peer = new Peer(PRAEFIX + G.code);
+  peer.on('open', () => { wachBleiben(); verteile(); });
+  peer.on('connection', c => {
+    let pid = null;
+    c.on('data', d => {
+      if (!G || !d) return;
+      if (d.art === 'hallo') {
+        let p = G.spieler.find(x => x.id === d.id);
+        if (!p) {
+          if (G.phase !== 'lobby') return c.send({art:'nein', grund:'Das Spiel läuft bereits.'});
+          if (G.spieler.length >= G.max) return c.send({art:'nein', grund:'Die Lobby ist voll.'});
+          let n = String(d.name || 'Spieler').slice(0, 14), basis = n, i = 2;
+          while (G.spieler.some(x => x.name === n)) n = basis + ' ' + i++;
+          p = neuerSpieler(String(d.id), n); G.spieler.push(p);
+        }
+        if (p.id === meineId) return;
+        pid = p.id; p.da = true; verbindungen[pid] = c; verteile();
+      } else if (pid && d.nr === G.nr) {
+        if (d.art === 'antwort') {
+          if (!d.egal && d.wert && !pruefe(d.wert)) c.send({art:'unbekannt', wert:d.wert});
+          else nimmAntwort(pid, d.wert);
+        }
+      }
+    });
+    c.on('close', () => {
+      if (!G || !pid || verbindungen[pid] !== c) return;
+      delete verbindungen[pid];
+      if (G.phase === 'lobby') G.spieler = G.spieler.filter(p => p.id !== pid);
+      else { const p = G.spieler.find(x => x.id === pid); if (p) p.da = false; }
+      if (G.phase === 'frage' && G.spieler.every(p => !p.da || G.antworten[p.id] !== undefined)) aufloesen(); else verteile();
+    });
+  });
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { peer.destroy(); return erstelleRaum(name, max, laenge); }
+    if (G?.phase === 'lobby') meldung('Verbindungsfehler: ' + e.type);
+  });
+  peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
+}
+function tritt(name, code) {
+  if (!netzDa()) return;
+  laden('Verbinde mit Raum ' + code + ' …');
+  beende(false);
+  const p = peer = new Peer();
+  let versuche = 0;
+  const verbinde = () => {
+    if (peer !== p) return;
+    const c = hostLeitung = p.connect(PRAEFIX + code, {reliable:true});
+    c.on('open', () => { versuche = 0; wachBleiben(); c.send({art:'hallo', id:meineId, name}); });
+    c.on('data', d => {
+      if (hostLeitung !== c) return;
+      if (d.art === 'sicht') zeige(d.sicht);
+      if (d.art === 'nein') { meldung(d.grund); zumMenue(); }
+      if (d.art === 'unbekannt') unbekannt(d.wert);
+    });
+    c.on('close', () => {
+      if (peer !== p || hostLeitung !== c) return;
+      if (++versuche > 5) { meldung('Verbindung zum Gastgeber verloren.'); return zumMenue(); }
+      meldung('Verbindung unterbrochen – neuer Versuch …'); setTimeout(verbinde, 1500);
+    });
+  };
+  p.on('open', verbinde);
+  p.on('error', e => {
+    if (peer !== p) return;
+    meldung(e.type === 'peer-unavailable' ? 'Raum nicht gefunden. Code prüfen!' : 'Verbindungsfehler: ' + e.type);
+    zumMenue();
+  });
+  p.on('disconnected', () => { if (!p.destroyed) p.reconnect(); });
+}
+function beende(auchSpiel = true) {
+  const alt = peer; peer = null; hostLeitung = null; verbindungen = {};
+  if (auchSpiel && G) { clearTimeout(G.uhr); G = null; }
+  if (alt) alt.destroy();
+}
+function sende(art, daten = {}) {
+  if (G) { // Gastgeber oder ein Gerät
+    const pid = sicht.ich;
+    if (art === 'antwort') {
+      if (!daten.egal && daten.wert && !pruefe(daten.wert)) return unbekannt(daten.wert);
+      nimmAntwort(pid, daten.wert);
+    }
+  } else if (hostLeitung?.open) hostLeitung.send({art, nr:sicht.nr, ...daten});
+  else meldung('Gerade keine Verbindung.');
+}
+async function wachBleiben() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && peer) wachBleiben(); });
+
+/* ---------- Anzeige ---------- */
+let schluessel = '', ticker = null, ausbruchGezeigt = '';
+function setze(html) { clearInterval(ticker); $('#app').innerHTML = html; window.scrollTo(0, 0); }
+function laden(t) { schluessel = ''; setze(`<div class="card mitte"><h2>🌋 ${esc(t)}</h2><button class="leise" data-a="menue">Abbrechen</button></div>`); }
+function zumMenue() { beende(); sicht = null; schluessel = ''; $('#ausbruch')?.remove(); menue(); }
+
+let wahlMax = 4, wahlLaenge = 12;
+function menue() {
+  setze(`<h1>ERUPTION</h1><div class="sub">Das Vulkan-Quiz · ${new Date().toLocaleDateString('de-DE')}</div>
+  <div class="card">
+    <button data-a="seite" data-s="netz">🌋 Lobby erstellen (mehrere Geräte)</button>
+    <button data-a="seite" data-s="beitreten">🔥 Lobby beitreten</button>
+    <button class="leise" data-a="seite" data-s="lokal">📱 An einem Gerät abwechselnd</button>
+    <button class="leise" data-a="seite" data-s="regeln">📜 Spielregeln</button>
+  </div>`);
+}
+const zurueck = '<button class="leise" data-a="menue">← Zurück ins Menü</button>';
+function einstellungen(modus) {
+  const knopf = (a, w, an, text) => `<button data-a="${a}" data-w="${w}" class="${w === an ? 'an' : ''}">${text}</button>`;
+  setze(`<div class="card"><h2>${modus === 'netz' ? 'Neue Lobby' : 'Spiel an einem Gerät'}</h2>
+    ${modus === 'netz' ? '<label for="name">Dein Name</label><input id="name" maxlength="14" autocomplete="off">' : ''}
+    <label>Wie viele Spieler?</label><div class="reihe" id="anz">${[2,3,4,5,6,7,8,9,10].map(n => knopf('max', n, wahlMax, n)).join('')}</div>
+    <div id="namen"></div>
+    <label>Spiellänge</label><div class="reihe" id="len">${[[6,'Kurz · 6'],[12,'Normal · 12'],[18,'Lang · 18']].map(([n,t]) => knopf('laenge', n, wahlLaenge, t)).join('')}</div>
+    <p class="klar" style="margin-top:10px">Noch ungespielte Fragen für ca. ${neueSpiele()} normale Spiele auf diesem Gerät.</p>
+    <button data-a="${modus === 'netz' ? 'erstellen' : 'lokalStart'}">Los geht's!</button>${zurueck}</div>`);
+  if (modus === 'lokal') namensfelder();
+}
+function namensfelder() {
+  const box = $('#namen'); if (!box) return;
+  const alt = [...box.querySelectorAll('input')].map(i => i.value);
+  box.innerHTML = [...Array(wahlMax)].map((_, i) => `<input maxlength="14" aria-label="Name Spieler ${i+1}" placeholder="Name Spieler ${i+1}" value="${esc(alt[i] || '')}" autocomplete="off">`).join('');
+}
+function beitreten(code = '') {
+  setze(`<div class="card"><h2>Lobby beitreten</h2>
+    <label for="name">Dein Name</label><input id="name" maxlength="14" autocomplete="off">
+    <label for="code">Raumcode</label><input id="code" maxlength="5" value="${esc(code)}" autocapitalize="characters" autocomplete="off">
+    <button data-a="rein">Beitreten</button>${zurueck}</div>`);
+}
+function regeln() {
+  setze(`<div class="card"><h2>📜 So wird gespielt</h2>
+  <p><b>Allgemeinwissen</b> (ankreuzen oder tippen): 50 Punkte. Mehrere richtige hintereinander geben mehr: 2 → 63, 3 → 75, ab 4 → 100. Eine falsche Antwort beendet die Serie. Krillion-Fragen unterbrechen sie nicht.</p><br>
+  <p><b>Krillion-Fragen:</b> Tippe eine Antwort, an die sonst kaum jemand denkt. Sie muss stimmen!</p>
+  ${[100,85,60,30,10].map(p => `<div class="stufe s${p}"><b>${STUFEN[p]}</b> – ${p} Punkte</div>`).join('')}
+  <p class="klar" style="margin-top:12px">Die Seltenheit ist eine Schätzung. Fehlt eine richtige Antwort in der Liste, kann der Gastgeber sie bei der Auflösung gelten lassen.</p>
+  ${zurueck}</div>`);
+}
+
+function rangliste(s, ende) {
+  const r = [...s.spieler].sort((a, b) => b.punkte - a.punkte);
+  return r.map(p => {
+    const platz = r.findIndex(x => x.punkte === p.punkte) + 1;
+    return `<div class="zeile"><span><b>${ende && platz < 4 ? ['🥇','🥈','🥉'][platz-1] : platz + '.'}</b> ${esc(p.name)}${p.serie > 1 && !ende ? ` 🔥${p.serie}` : ''}${p.da ? '' : ' (offline)'}
+      ${ende ? `<div class="klar">Supervulkane: ${p.vulkane} · beste Serie: ${p.besteSerie}</div>` : ''}</span><b>${p.punkte}</b></div>`;
+  }).join('');
+}
+const kopf = s => `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span class="klar">Frage ${s.nr+1} / ${s.gesamt}</span><button class="klein leise" data-a="raus">Menü</button></div>`;
+const tags = f => `<span class="tag">${esc(f.kat)}</span><span class="tag ${f.typ === 'krillion' ? 'k' : ''}">${f.typ === 'krillion' ? '🌋 Krillion-Frage' : f.typ === 'wahl' ? 'Ankreuzen' : 'Schreiben'}</span>`;
+
+function zeige(s) {
+  sicht = s;
+  const ich = s.spieler.find(p => p.id === s.ich), host = !!G;
+  const neu = [s.phase, s.nr, s.ich, s.meine !== undefined].join('|');
+  const gleich = neu === schluessel; schluessel = neu;
+  if (s.phase !== 'aufloesung') $('#ausbruch')?.remove();
+
+  if (s.phase === 'lobby') {
+    setze(`<div class="card mitte"><div class="klar">Raumcode</div><div class="code">${esc(s.code)}</div>
+      <button class="leise" data-a="link">🔗 Einladungslink kopieren</button></div>
+      <div class="card"><h2>Spieler ${s.spieler.length} / ${s.max}</h2>
+      ${s.spieler.map((p, i) => `<div class="zeile"><span>${FARBEN[i]} ${esc(p.name)}</span>${p.id === s.ich ? '<span class="klar">du</span>' : ''}</div>`).join('')}
+      ${host ? `<button data-a="start" ${s.spieler.length < 2 ? 'disabled' : ''}>🌋 Spiel starten</button>` : '<p class="klar mitte">Warte auf den Gastgeber …</p>'}
+      ${zurueck}</div>`);
+  } else if (s.phase === 'uebergabe') {
+    setze(`${kopf(s)}<div class="card mitte"><h2>📱 Gerät an <br><span style="color:var(--glut);font-size:40px">${esc(ich.name)}</span></h2><p class="klar">Die anderen bitte nicht schauen!</p><button data-a="bereit">Ich bin bereit</button></div>`);
+  } else if (s.phase === 'frage') {
+    const fertig = s.spieler.filter(p => p.fertig).length;
+    if (gleich) { const z = $('#fertig'); if (z) z.textContent = `${fertig} von ${s.spieler.length} haben geantwortet`; return; }
+    const f = s.frage, da = s.meine !== undefined;
+    setze(`${kopf(s)}<div class="card">${tags(f)}<div class="frage">${esc(f.text)}</div>
+      <div class="zeit"><i id="balken"></i></div><div class="klar"><span id="sek"></span> Sekunden${s.modus === 'lokal' ? ' · ' + esc(ich.name) : ''}</div>
+      ${da ? '<p class="mitte" style="margin-top:16px">✅ Antwort abgegeben. Warte auf die anderen …</p>'
+        : f.typ === 'wahl' ? f.opt.map((o, i) => `<button class="opt" data-a="wahl" data-i="${i}">${'ABCD'[i]}) ${esc(o)}</button>`).join('')
+        : `<input id="eingabe" maxlength="60" placeholder="Deine Antwort …" autocomplete="off" autocorrect="off" spellcheck="false"><div id="hinweis"></div><button data-a="abgeben">Abgeben</button>`}
+      </div>${s.modus === 'netz' ? `<p class="klar mitte" id="fertig">${fertig} von ${s.spieler.length} haben geantwortet</p>` : ''}`);
+    const ende = Date.now() + s.rest, voll = ZEIT[f.typ] * 1000;
+    const tick = () => {
+      const r = Math.max(0, ende - Date.now());
+      if ($('#balken')) { $('#balken').style.width = r / voll * 100 + '%'; $('#sek').textContent = Math.ceil(r / 1000); }
+    };
+    tick(); ticker = setInterval(tick, 200);
+  } else if (s.phase === 'aufloesung') {
+    aufloesung(s, host, gleich);
+  } else if (s.phase === 'ende') {
+    const top = Math.max(...s.spieler.map(p => p.punkte));
+    setze(`<h1>🏆</h1><div class="sub">${esc(s.spieler.filter(p => p.punkte === top).map(p => p.name).join(' & '))} ${s.spieler.filter(p => p.punkte === top).length > 1 ? 'gewinnen' : 'gewinnt'}!</div>
+      <div class="card"><h2>Rangliste</h2>${rangliste(s, true)}
+      ${host ? `<button data-a="nochmal">🔁 Nochmal spielen</button>${s.modus === 'netz' ? '<button class="leise" data-a="lobby">Zurück in die Lobby</button>' : ''}` : '<p class="klar mitte">Der Gastgeber kann eine neue Runde starten.</p>'}
+      ${zurueck}</div>`);
+  }
+}
+
+function aufloesung(s, host, gleich) {
+  const f = s.frage, y = window.scrollY;
+  const name = id => s.spieler.find(p => p.id === id)?.name ?? '?';
+  let loesung;
+  if (f.typ === 'krillion') {
+    const wer = {};
+    for (const [id, e] of Object.entries(s.ergebnis)) if (e.treffer) (wer[e.treffer] ||= []).push(name(id));
+    loesung = `<p class="klar">Die seltensten und besten Antworten:</p>` + s.loesung.filter(([, n]) => n.length).map(([p, n]) =>
+      `<div class="stufe s${p}"><b>${STUFEN[p]} · ${p} Punkte</b><br>${n.map(x => `<span class="chip ${wer[x] ? 'wer' : ''}">${esc(x)}${wer[x] ? ' – ' + esc(wer[x].join(', ')) : ''}</span>`).join('')}</div>`).join('');
+  } else loesung = `<p style="font-size:22px">Richtig ist: <b class="ok">${esc(s.loesung)}</b></p>`;
+
+  const zeilen = s.spieler.map(p => {
+    const e = s.ergebnis[p.id]; if (!e) return '';
+    return `<div class="zeile"><span><b>${esc(p.name)}</b><div class="klar ${e.ok ? 'ok' : 'nein'}">${e.ok ? '✔' : '✘'} ${esc(e.antwort || 'keine Antwort')}${f.typ === 'krillion' && e.treffer ? ' · ' + STUFEN[e.punkte] : ''}${f.typ !== 'krillion' && e.ok && p.serie > 1 ? ` · Serie 🔥${p.serie}` : ''}</div></span>
+      <span>${host && !e.ok && e.antwort && f.typ !== 'wahl' ? `<button class="klein leise" data-a="gelten" data-id="${esc(p.id)}">gilt doch</button> ` : ''}<b>+${e.punkte}</b></span></div>`;
+  }).join('');
+  setze(`${kopf(s)}<div class="card">${tags(f)}<div class="frage">${esc(f.text)}</div>${loesung}</div>
+    <div class="card"><h2>Diese Runde</h2>${zeilen}</div>
+    <div class="card"><h2>Zwischenstand</h2>${rangliste(s, false)}</div>
+    ${host ? `<button data-a="weiter">${s.nr + 1 >= s.gesamt ? '🏆 Zur Rangliste' : 'Nächste Frage →'}</button>` : '<p class="klar mitte">Der Gastgeber macht gleich weiter …</p>'}`);
+  if (gleich) window.scrollTo(0, y);
+
+  // Supervulkan-Animation: im Netz nur auf dem eigenen Gerät
+  const treffer = Object.entries(s.ergebnis).filter(([id, e]) => f.typ === 'krillion' && e.punkte === 100 && (s.modus === 'lokal' || id === s.ich));
+  const k = s.spielId + '|' + s.nr + '|' + f.text;
+  if (treffer.length && ausbruchGezeigt !== k) {
+    ausbruchGezeigt = k;
+    ausbruch(s.modus === 'lokal' ? treffer.map(([id]) => name(id)).join(' & ') : null, treffer[0][1].treffer);
+  }
+}
+
+function ausbruch(wer, antwort) {
+  const d = document.createElement('div'); d.id = 'ausbruch';
+  d.innerHTML = `<canvas></canvas><div class="t">SUPERVULKAN!</div><p>${wer ? esc(wer) + ' hat' : 'Du hast'} die seltenste Antwort gefunden:<br>„${esc(antwort)}“<br>+100 Punkte</p><p class="klar">Tippen zum Schließen</p>`;
+  document.body.appendChild(d);
+  d.onclick = () => d.remove();
+  setTimeout(() => d.remove(), 6000);
+  navigator.vibrate?.([200, 80, 400]);
+  const c = d.querySelector('canvas'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  let teile = [];
+  (function bild() {
+    if (!d.isConnected) return;
+    for (let i = 0; i < 9; i++) teile.push({x: c.width / 2 + (Math.random() - .5) * 50, y: c.height * .86, vx: (Math.random() - .5) * 11, vy: -Math.random() * c.height / 45 - 7, r: Math.random() * 7 + 2, f: `hsl(${Math.random() * 45},100%,${50 + Math.random() * 20}%)`});
+    x.clearRect(0, 0, c.width, c.height);
+    x.fillStyle = '#0d0304'; x.beginPath(); x.moveTo(c.width / 2 - 45, c.height * .85); x.lineTo(c.width / 2 + 45, c.height * .85); x.lineTo(c.width / 2 + 300, c.height); x.lineTo(c.width / 2 - 300, c.height); x.fill();
+    for (const t of teile) { t.x += t.vx; t.y += t.vy; t.vy += .35; x.fillStyle = t.f; x.beginPath(); x.arc(t.x, t.y, t.r, 0, 7); x.fill(); }
+    teile = teile.filter(t => t.y < c.height + 20);
+    requestAnimationFrame(bild);
+  })();
+}
+
+function unbekannt(wert) {
+  const h = $('#hinweis'); if (!h) return;
+  h.innerHTML = `<p class="nein" style="margin-top:8px">„${esc(wert)}“ steht nicht auf der Liste. Versuch etwas anderes, die Zeit läuft!</p><button class="leise" data-a="trotzdem">Trotzdem so abgeben (Gastgeber entscheidet)</button>`;
+  h.dataset.wert = wert;
+}
+
+/* ---------- Bedienung ---------- */
+const meinName = () => {
+  const n = $('#name').value.trim();
+  if (!n) meldung('Bitte gib deinen Namen ein.');
+  return n;
+};
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const {a, w, s, i, id} = b.dataset;
+  const waehle = () => b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('an', x === b));
+  if (a === 'seite') ({netz: () => einstellungen('netz'), lokal: () => einstellungen('lokal'), beitreten: () => beitreten(), regeln})[s]();
+  else if (a === 'menue') zumMenue();
+  else if (a === 'raus') { if (confirm(G ? 'Spiel wirklich für alle beenden?' : 'Spiel wirklich verlassen?')) zumMenue(); }
+  else if (a === 'max') { wahlMax = +w; waehle(); namensfelder(); }
+  else if (a === 'laenge') { wahlLaenge = +w; waehle(); }
+  else if (a === 'erstellen') { const n = meinName(); if (n) erstelleRaum(n, wahlMax, wahlLaenge); }
+  else if (a === 'rein') {
+    const n = meinName(), c = $('#code').value.trim().toUpperCase();
+    if (!n) return;
+    if (c.length !== 5) return meldung('Der Raumcode hat 5 Zeichen.');
+    tritt(n, c);
+  }
+  else if (a === 'lokalStart') {
+    const namen = [...document.querySelectorAll('#namen input')].map((x, k) => x.value.trim() || 'Spieler ' + (k + 1));
+    neuesSpiel('lokal', wahlMax, wahlLaenge);
+    G.spieler = namen.map((n, k) => neuerSpieler('l' + k, n));
+    G.spielId = Date.now(); starte();
+  }
+  else if (a === 'link') {
+    const url = location.origin + location.pathname + '?raum=' + sicht.code;
+    navigator.clipboard?.writeText(url).then(() => meldung('Link kopiert!'), () => meldung(url));
+  }
+  else if ((a === 'start' || a === 'nochmal') && G) { G.spielId = Date.now(); starte(); }
+  else if (a === 'lobby' && G) { G.phase = 'lobby'; G.nr = 0; G.fragen = []; G.antworten = {}; G.spieler = G.spieler.filter(p => p.da); verteile(); }
+  else if (a === 'bereit' && G) { G.phase = 'frage'; uhrStarten(); verteile(); }
+  else if (a === 'weiter' && G) weiter();
+  else if (a === 'gelten' && G) gelten(id);
+  else if (a === 'wahl') {
+    document.querySelectorAll('.opt').forEach(x => x.disabled = true); b.classList.add('gewaehlt');
+    sende('antwort', {wert: sicht.frage.opt[+i]});
+  }
+  else if (a === 'abgeben') { const v = $('#eingabe').value.trim(); if (v) sende('antwort', {wert: v}); }
+  else if (a === 'trotzdem') sende('antwort', {wert: $('#hinweis').dataset.wert, egal: true});
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'eingabe') $('[data-a="abgeben"]').click(); });
+window.addEventListener('beforeunload', e => { if (G && G.phase !== 'ende') e.preventDefault(); });
+
+const einladung = new URLSearchParams(location.search).get('raum');
+if (einladung) beitreten(einladung.toUpperCase().slice(0, 5)); else menue();
+
+</script>
+</body>
+</html>
