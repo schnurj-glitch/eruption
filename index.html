@@ -620,7 +620,7 @@ const tags = f => `<span class="tag">${esc(f.kat)}</span><span class="tag ${f.ty
 function zeige(s) {
   sicht = s;
   const ich = s.spieler.find(p => p.id === s.ich), host = !!G;
-  const neu = [s.phase, s.nr, s.ich, s.meine !== undefined].join('|');
+  const neu = [s.phase, s.nr, s.ich, s.meine != null].join('|');
   const gleich = neu === schluessel; schluessel = neu;
   if (s.phase !== 'aufloesung') $('#ausbruch')?.remove();
 
@@ -636,7 +636,7 @@ function zeige(s) {
   } else if (s.phase === 'frage') {
     const fertig = s.spieler.filter(p => p.fertig).length;
     if (gleich) { const z = $('#fertig'); if (z) z.textContent = `${fertig} von ${s.spieler.length} haben geantwortet`; return; }
-    const f = s.frage, da = s.meine !== undefined;
+    const f = s.frage, da = s.meine != null; // != null: über das Netz kommt "leer" als null an
     setze(`${kopf(s)}<div class="card">${tags(f)}<div class="frage">${esc(f.text)}</div>
       <div class="zeit"><i id="balken"></i></div><div class="klar"><span id="sek"></span> Sekunden${s.modus === 'lokal' ? ' · ' + esc(ich.name) : ''}</div>
       ${da ? '<p class="mitte" style="margin-top:16px">✅ Antwort abgegeben. Warte auf die anderen …</p>'
